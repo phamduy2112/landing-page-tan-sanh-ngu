@@ -11,7 +11,7 @@ const contacts = [
   },
   {
     name: "Zalo",
-    href: "https://zalo.me/0938588350",
+    href: "https://zalo.me/0946149228",
     icon: SiZalo,
     bg: "bg-[#0068FF]",
     delay: "0.8s",
