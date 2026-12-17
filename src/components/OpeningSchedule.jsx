@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import SectionHeading from "./section-heading";
 
 import {
@@ -79,6 +79,34 @@ const programConfig = {
   },
 };
 
+const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+const getVietnamTodayUtcMs = () => {
+  const vnNow = new Date(Date.now() + VN_OFFSET_MS);
+  return Date.UTC(
+    vnNow.getUTCFullYear(),
+    vnNow.getUTCMonth(),
+    vnNow.getUTCDate()
+  );
+};
+
+const parseDateUtcMs = (dateStr) => {
+  const parts = String(dateStr || "").split("/");
+  if (parts.length !== 3) return null;
+  const [day, month, year] = parts.map(Number);
+  if (!day || !month || !year) return null;
+  return Date.UTC(year, month - 1, day);
+};
+
+const resolveCourseStatus = (item, todayMs) => {
+  const startMs = parseDateUtcMs(item.startDate);
+  if (startMs !== null && todayMs > startMs + ONE_WEEK_MS) {
+    return "ĐÃ KHAI GIẢNG";
+  }
+  return item.status;
+};
+
 const getStatusBadge = (status, isFull) => {
   if (status === "ĐÃ KHAI GIẢNG") {
     return "border-red-200 bg-red-50 text-red-600 font-bold";
@@ -128,9 +156,17 @@ export default function ScheduleTable({
     };
   }, [setActiveCategory]);
 
+  const resolvedSchedule = useMemo(() => {
+    const todayMs = getVietnamTodayUtcMs();
+    return scheduleData.map((item) => ({
+      ...item,
+      status: resolveCourseStatus(item, todayMs),
+    }));
+  }, []);
+
   const filteredSchedule = activeCategory === "ALL"
-    ? scheduleData
-    : scheduleData.filter((item) => item.program === activeCategory);
+    ? resolvedSchedule
+    : resolvedSchedule.filter((item) => item.program === activeCategory);
 
   // Đóng modal bằng ESC và khóa cuộn trang
   useEffect(() => {
